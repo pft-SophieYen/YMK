@@ -1897,10 +1897,14 @@ showLauncher();
     if (window.innerWidth > MOBILE_MAX) {
       frame.style.transform = '';
       root.style.removeProperty('--mob-scale'); root.style.removeProperty('--safe-top'); root.style.removeProperty('--safe-bot');
-      // Desktop preview: shrink the whole frame (zoom, not transform, so layout follows)
-      // when the window is shorter than the 693px design height, instead of clipping/scrolling.
-      var fit = Math.min(1, (window.innerHeight - 24) / DESIGN_H);
-      frame.style.zoom = fit < 1 ? fit : '';
+      /* 桌機預覽：把 frame 縮放到填滿視窗高度（2026-12-14 Sophie：「圖還是糊的」）。
+         原本固定 320×693，在 DPR 1 的螢幕上整個畫面只有 320 實體像素，
+         20pt 的 icon 就只有 20 像素可用，看起來一定糊——不是 icon 檔案的問題。
+         跟 ymk-hair 那幾份一樣改成 fit-to-height，但用 zoom 而不是 transform：
+         zoom 會重算版面，icon 以放大後的尺寸重新畫；transform 只是把小圖拉大。
+         上限 3 倍，避免超大螢幕上誇張。 */
+      var fit = Math.min(3, (window.innerHeight - 24) / DESIGN_H);
+      frame.style.zoom = (CAN_ZOOM && Math.abs(fit - 1) > 0.01) ? fit : '';
       return;
     }
     var scale = window.innerWidth / DESIGN_W;
