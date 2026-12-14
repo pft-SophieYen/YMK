@@ -1877,6 +1877,7 @@ showLauncher();
 /* Mobile scale (pf-app-prototype §2.3) */
 (function () {
   var MOBILE_MAX = 480, DESIGN_W = 320, DESIGN_H = 693, root = document.documentElement;
+  var CAN_ZOOM = !!(window.CSS && CSS.supports && CSS.supports('zoom', '1.5'));
   /* 量一次真實的 safe-area inset：artifact 的 iframe 與桌機瀏覽器都會是 0，
      那就是預覽環境，補畫 status bar（44）並把下方留白歸零，比例才跟設計稿一致。 */
   var probe = document.createElement('div');
@@ -1902,10 +1903,21 @@ showLauncher();
       frame.style.zoom = fit < 1 ? fit : '';
       return;
     }
-    frame.style.zoom = '';
     var scale = window.innerWidth / DESIGN_W;
-    frame.style.transformOrigin = 'top left';
-    frame.style.transform = 'scale(' + scale + ')';
+    /* 手機尺寸的縮放改用 zoom，不用 transform（2026-12-14 Sophie：「icon 還是很糊」）——
+       transform:scale() 會讓 Chrome 以「縮放前」的解析度把整層點陣化再放大，
+       所以 20pt 的 icon 永遠只有 20pt 的細節，縮放多少都一樣糊（實測 will-change、
+       backface-visibility 都救不回來，數值一模一樣）。zoom 是改版面尺寸，
+       icon 會直接以放大後的尺寸重新算，邊緣才會銳利。
+       瀏覽器不支援 zoom 時退回原本的 transform 作法，版面結果一致。 */
+    if (CAN_ZOOM) {
+      frame.style.transform = '';
+      frame.style.zoom = scale;
+    } else {
+      frame.style.zoom = '';
+      frame.style.transformOrigin = 'top left';
+      frame.style.transform = 'scale(' + scale + ')';
+    }
     root.style.setProperty('--mob-scale', scale);
     /* 真機：env() 是裝置 px，要除以 scale 才會回到 320 的版面座標。
        預覽（沒有 safe area）：那 44 是設計稿上的 44，不必換算，直接沿用 .no-inset 的值。 */
