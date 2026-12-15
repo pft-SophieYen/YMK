@@ -943,13 +943,63 @@ html.no-inset .status-bar{ display:flex; }
    上下各被削 0.5px——框改成 13x14、靠左上，圓就不會被切 */
 .launcher-feature .badge{ width:13px; height:14px;
   background-size:13px 14px; background-position:left top; }
+/* —— 2026-12-15 Sophie：手機上補回 iOS 狀態列 ——
+   原本的規則是「手機寬度就藏起來，交給 iOS 自己畫」，但在 artifact／瀏覽器裡
+   頁面看不到真正的狀態列，只剩一條空白帶。改成一律畫，對照 Figma 320_bar_iOS_staus。 */
+.status-bar{ display:flex !important; align-items:flex-end; justify-content:space-between;
+  padding:0 27px 10px 39px; color:#000; pointer-events:none; }
+.sb-time{ font-family:"SF Compact Display","SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:15px; font-weight:500; letter-spacing:-.232px; line-height:1; }
+.sb-right{ display:flex; align-items:center; gap:6px; }
+.sb-sig{ display:block; }
+.sb-net{ font-family:"SF Compact Display","SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:12.4px; font-weight:500; letter-spacing:-.232px; line-height:1; }
+.sb-batt{ position:relative; display:flex; align-items:center; justify-content:center;
+  width:21px; height:11px; border-radius:3px; background:#34C759; }
+.sb-batt b{ font-family:"SF Compact Display","SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:9px; font-weight:500; color:#fff; letter-spacing:-.2px; line-height:1; }
+.sb-batt::after{ content:""; position:absolute; right:-2.4px; top:3.7px; width:1.3px; height:3.7px;
+  border-radius:0 1px 1px 0; background:rgba(0,0,0,.35); }
+/* —— 2026-12-15 Sophie：縮圖框線的「渲染補償」，只改 prototype，**DS 不動** ——
+   DS / 給 RD 的 Figma guideline 維持 0.6px rgba(0,0,0,.15)。
+   原因（已在 Sophie 的 iPhone 14 Pro Max 實機量測確認，2026-12-15）：
+   Safari 會把次像素 border 「無條件捨去」到整數個實體像素：
+     寫 0.6px → 0.6 × DPR 3 = 1.8 → 捨去成 1 個 → used = 0.3333px → 畫出 1.34 個實體像素
+   而 Figma 要的是 0.6 × 1.3438 × 3 = 2.42 個，所以實機上線少了 45%，看起來就淡。
+   （Chromium 方向相反：進位到 1 viewport px，畫出 3 個，所以在電腦上看不出來。）
+   0.8px → 0.8 × 3 = 2.4 → 捨去成 2 個 → 畫出 2.69 個，最接近 Figma 的 2.42。
+   Sophie 在實機測試頁上目測選的也是 0.8px（A2）。色值全部不變，DS 也不變。
+   注：本來就是 1px 的元件（按鈕、chip）不用改——1 × 3 = 3 本來就是整數，實機畫出 4.03，正確。 */
+.tile{ border-width:.8px; }
+.o-cell .box{ border-width:.8px; }
+.slot-cell{ border-width:.8px; }
+#detectGrid .o-cell{ border-width:.8px; }
+.input, #sheet .input{ border-width:.8px; }
+.scroll-area.mix-lock .tile.sel{ border-width:.8px; }
+/* —— 2026-12-15 Sophie：直線分隔線改用 gradient 畫，不再用 border ——
+   量到的問題：瀏覽器會把次像素 border 夾到最少 1 個 viewport px，
+   所以 0.5px 的線在手機上實際畫出 3 個實體像素，Figma 要的是 2 個——粗了 50%。
+   gradient 是「畫」出來的不會被夾，量測結果剛好 2 個實體像素、色值 (234,234,234) 正確。
+   色值全部沒變，DS 也沒變，只是換一種畫法。 */
+.bottombar{ border-top:0 !important;
+  background-image:linear-gradient(to bottom,var(--ymk-line) 0,var(--ymk-line) .5px,rgba(0,0,0,0) .5px);
+  background-repeat:no-repeat; background-size:100% 100%; }
+.sheet-foot{ border-top:0 !important;
+  background-image:linear-gradient(to bottom,var(--ymk-line) 0,var(--ymk-line) .5px,rgba(0,0,0,0) .5px);
+  background-repeat:no-repeat; background-size:100% 100%; }
+.launcher-tabs{ border-top:0 !important;
+  background-image:linear-gradient(to bottom,#eaeaea 0,#eaeaea .5px,rgba(0,0,0,0) .5px);
+  background-repeat:no-repeat; background-size:100% 100%; }
+.picker-foot .sel-hint{ border-top:0 !important;
+  background-image:linear-gradient(to bottom,rgba(0,0,0,.2) 0,rgba(0,0,0,.2) .5px,rgba(0,0,0,0) .5px);
+  background-repeat:no-repeat; background-size:100% 100%; }
 </style>
 </head>
 <body>
 <div class="device-wrap">
 
   <div class="phone-frame" id="frame">
-    <div class="status-bar"><span>9:41</span><span>100%</span></div>
+    <div class="status-bar"><span class="sb-time">10:32</span><span class="sb-right"><svg class="sb-sig" width="17" height="11" viewBox="0 0 17 11" fill="#000"><rect x="0" y="7.5" width="3" height="3.5" rx="1"/><rect x="4.4" y="5.5" width="3" height="5.5" rx="1"/><rect x="8.8" y="3" width="3" height="8" rx="1"/><rect x="13.2" y="0" width="3" height="11" rx="1"/></svg><span class="sb-net">4G</span><span class="sb-batt"><b>100</b></span></span></div>
 
     <div class="launcher" id="launcher">
       <div class="launcher-topbar">
