@@ -368,7 +368,7 @@ body,.phone-frame{ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","S
 .coin{ width:14px; height:14px; border-width:1px; }
 
 /* ── 底部列 320_bar_down_v 70pt ── */
-.bottombar{ height:30px; padding:8.5px 10px calc(11px + var(--safe-bot)); box-sizing:content-box;
+.bottombar{ height:30px; padding:8.5px 10px max(31px, var(--safe-bot)); box-sizing:content-box;
   border-top:.5px solid var(--ymk-line); }
 
 /* ── 面板／彈窗 ── */
@@ -993,6 +993,20 @@ html.no-inset .status-bar{ display:flex; }
 .picker-foot .sel-hint{ border-top:0 !important;
   background-image:linear-gradient(to bottom,rgba(0,0,0,.2) 0,rgba(0,0,0,.2) .5px,rgba(0,0,0,0) .5px);
   background-repeat:no-repeat; background-size:100% 100%; }
+/* —— 2026-12-15 Sophie 第五輪：對稿 7189:154765 量出來的三個差異 —— */
+
+/* 1. 縮圖列行距 12 → 6。
+   Figma 320_thumb_Wardrobe_list（298 寬那層）counterAxisSpacing = 6，
+   子項 y = 0 / 94，所以 pitch = 88 + 6。我原本寫 12，實機量出 pitch 99.7 對上 88+12。
+   （外層 320 寬那個 list 的 12 是「filter 列到縮圖列」的間距，不是行距——我之前讀錯層了。） */
+.grid{ gap:6px; }
+
+/* 2. category chip 高度 18 → 20。
+   Figma 的 320_tab_C_02 框線是 OUTSIDE 對齊：18pt 的框 + 外面 1px 框 = 畫出來 20pt。
+   CSS 的 border 是畫在裡面（border-box），所以直接寫 18 會矮 2pt。
+   20 = 1（框）+ 2（pad）+ 14（num 膚囊）+ 2 + 1，內部結構和 Figma 一致。 */
+#chipRow{ height:20px; }
+.fchip{ height:20px; }
 </style>
 </head>
 <body>
