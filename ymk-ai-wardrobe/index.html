@@ -1020,6 +1020,38 @@ html.no-inset .status-bar{ display:flex; }
 /* (3) 面板底部不該有分隔線：Figma 的 Review photo、Outfit、Save as 三個 sheet_foot 都沒有框線。
        （之前我把分隔線改成 gradient 時連這裡一起畫了。底部列 .bottombar 的線要保留。） */
 .sheet-foot{ border-top:0 !important; background-image:none !important; }
+/* —— 2026-12-15 Sophie：搭配列（Try on 那排）的陰影 ——
+   Figma bar_outfit 320x72：DROP_SHADOW radius 8、offset 0,0、#000000 @ 20%。
+   原本寫 4px，模糊半徑只有一半，在白底上幾乎看不到，
+   所以搭配列和上方的格子分不開。 */
+.tray{ box-shadow:0 0 8px rgba(0,0,0,.2); }
+/* 陰影要落在縮圖上面。.tray 原本是 static，陰影在「區塊背景」階段畫，
+   但縮圖的 <img> 是行內層級、畫在更後面的階段，所以陰影被圖蓋掉。
+   給 .tray 定位＋z-index 讓它整個疊在捲動區之上；
+   底部 XV 那條維持在最上層，陰影不要糊到它。 */
+.tray{ position:relative; z-index:2; }
+.bottombar{ position:relative; z-index:3; }
+
+/* —— 2026-12-15 Sophie：搭配列縮圖沒和「pieces」粉色塊對齊 ——
+   Figma bar_outfit > bar_left：pill_count 42x52 在 y=10，list 在 x=58 / y=10，
+   兩者同高同上緣，list 內 gap 6（pill 與 list 之間也是 6，不是 10）。
+   原本 .tray-strip 被 align-items:center 垂直置中、又有 7px 上內距（留給溢出的 ✕），
+   所以縮圖比粉色塊低 3.5pt；左邊又多吃了 tray 的 10 gap + 自己的 6 內距。 */
+.tray-strip{ align-self:flex-start; margin-top:3px; margin-left:-4px; padding:7px 7px 0 0; }
+
+/* —— 2026-12-15 Sophie：Review photo 的縮圖底下不要留白 ——
+   偵測出來的單品圖是 object-fit:contain，圖沒填滿 70x67 就會露出白底。
+   這批素材的背景量到都是 rgb(240,239,235)，直接拿來當圖區底色，
+   接縫就看不出來了（下面 21pt 的品名帶維持白色，和 Figma 一樣）。 */
+#detectGrid .o-cell .box{ background:#F0EFEB; }
+
+/* —— 2026-12-15 Sophie：Review photo 卡片的品名沒有垂直置中 ——
+   名稱帶是 -webkit-box + line-clamp，行盒會靠上貼齊，
+   21pt 的帶子裡只佔 8.5pt，所以文字整個偏上。
+   Figma 的 `t` 帶子是 align CENTER/CENTER，改成 flex 置中（和 Outfit 面板的 .cap 一致）。 */
+#detectGrid .o-cell > div:not(.box){
+  display:flex; align-items:center; justify-content:center;
+  -webkit-line-clamp:none; white-space:nowrap; text-overflow:ellipsis; }
 </style>
 </head>
 <body>
