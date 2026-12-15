@@ -1498,8 +1498,14 @@ function renderGrid() {
     if (!t || seen[t]) return;
     seen[t] = true;
     var r = elNode.getBoundingClientRect();
+    /* 隱藏的分段（混搭模式下的 HOT/New/…）rect 全是 0，算出來會是負數，
+       會讓 syncChipRow 誤判「已經捷出 My Wardrobe」——直接跳過（2026-12-15 Sophie） */
+    if (!r.width && !r.height) return;
     SECTION_BOUNDS.push({ tab: t, top: r.top - ar.top + area.scrollTop });
   });
+  /* 量完馬上校正一次：renderFilter 比 renderGrid 先跑，
+     它用的是更新前的舊位置，所以這裡要再算一次 */
+  syncChipRow();
 }
 function scrollToSection(name) {
   var area = document.getElementById('scroll-area');
@@ -1521,6 +1527,7 @@ function syncChipRow() {
   for (var i = 0; i < SECTION_BOUNDS.length; i++) {
     if (SECTION_BOUNDS[i].tab !== 'My Wardrobe') { next = SECTION_BOUNDS[i].top; break; }
   }
+  if (next !== null && next <= 0) next = null;   /* 保險：算出負數就當作沒下一段 */
   var area = document.getElementById('scroll-area');
   var inMy = (next === null) || (area.scrollTop + 4 < next);
   row.style.display = inMy ? 'flex' : 'none';
