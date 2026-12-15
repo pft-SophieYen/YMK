@@ -1007,6 +1007,19 @@ html.no-inset .status-bar{ display:flex; }
    20 = 1（框）+ 2（pad）+ 14（num 膚囊）+ 2 + 1，內部結構和 Figma 一致。 */
 #chipRow{ height:20px; }
 .fchip{ height:20px; }
+/* —— 2026-12-15 Sophie 第六輪：Review photo 對稿 7287:331880 —— */
+/* (1) 面板高度：原本寫死 62%（= 430），比 Figma 的 412 高 18。
+       Figma 是「卡在照片區正下方」：44（status）+ 38（top bar）+ 200（view）= 282，
+       改成用 top 釘住，高度自己擐到底，換機型也不會跡掉。 */
+#detectSheet{ top:calc(var(--safe-top) + 238px); height:auto; }
+/* (2) 縮圖不要被裁：素材是去背／白底商品圖，cover 會把衣服切掉，
+       和選圖頁、Outfit 面板一致改成 contain。 */
+#detectGrid .o-cell .box{ width:70px; height:67px; border:0; }   /* 圖片區 = 88 - 21（文字帶），
+       不能讓 .o-cell .box 的 height:88 蓋過 inset，不然圖會被文字帶壓到 */
+#detectGrid .o-cell .box img{ object-fit:contain; }
+/* (3) 面板底部不該有分隔線：Figma 的 Review photo、Outfit、Save as 三個 sheet_foot 都沒有框線。
+       （之前我把分隔線改成 gradient 時連這裡一起畫了。底部列 .bottombar 的線要保留。） */
+.sheet-foot{ border-top:0 !important; background-image:none !important; }
 </style>
 </head>
 <body>
@@ -1225,7 +1238,7 @@ html.no-inset .status-bar{ display:flex; }
     </div>
 
     <!-- Upload Photo · confirm which detected items to keep (UQ-12) -->
-    <div class="sheet" id="detectSheet" role="dialog" aria-label="Review photo" style="height:62%">
+    <div class="sheet" id="detectSheet" role="dialog" aria-label="Review photo">
       <div class="sheet-head">
         <button type="button" class="close" aria-label="Close" onclick="closeDetect()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
@@ -2019,10 +2032,9 @@ function renderDetect() {
     var kept = S.detectKeep[c.id];
     var cell = el('button', 'o-cell' + (kept ? '' : ' excluded')); cell.type = 'button';
     cell.setAttribute('aria-label', c.name + (kept ? ', kept' : ', removed'));
-    var box = el('div', 'box'); box.appendChild(img(CATALOG[c.key].img, c.name, c.key));
-    box.appendChild(el('span', 'cap', catLabel(CATALOG[c.key].slot)));
-    cell.appendChild(box);
+    var box = el('div', 'box'); box.appendChild(img(CATALOG[c.key].img, c.name, c.key)); cell.appendChild(box);
     var ck = el('span', 'keepCheck'); ck.appendChild(svgIcon(ICON_CHECK, 9)); cell.appendChild(ck);
+    cell.appendChild(el('div', null, catLabel(CATALOG[c.key].slot)));
     cell.onclick = function () { S.detectKeep[c.id] = !S.detectKeep[c.id]; renderDetect(); };
     g.appendChild(cell);
   });
