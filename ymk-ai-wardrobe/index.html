@@ -1610,6 +1610,9 @@ function closeFilter() { document.getElementById('filterMenu').classList.remove(
 document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#filterRow')) closeFilter(); });
 
 function kindLabel(it) { return (CATALOG[it.key] && CATALOG[it.key].type) || slotLabel(it.slot); }
+/* 縮圖下方的文字用 My Wardrobe 分類的名稱（Tops / Bottoms / One-pieces…），
+   和分類 chip 同一組語彙，不用單數的 slot 名稱也不用品名（2026-12-15 Sophie） */
+function catLabel(slot) { return FILTER_LABELS[slot] || slotLabel(slot); }
 function slotLabel(k) { for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i].key === k) return SLOTS[i].label; return k; }
 
 function tryOnButton() {
@@ -1672,7 +1675,7 @@ function renderOutfit() {
     var c = el('div', 'o-cell');
     var box = el('div', 'box'); box.appendChild(img(it.img, it.name, it.key));
     /* 縮圖下方 21pt 白底帶放 category 名稱（Figma 7287:354353，2026-12-15 Sophie） */
-    box.appendChild(el('span', 'cap', kindLabel(it)));
+    box.appendChild(el('span', 'cap', catLabel(it.isOutfit ? 'outfit' : it.slot)));
     c.appendChild(box);
     var m = el('button', 'minus'); m.type = 'button'; m.setAttribute('aria-label', 'Remove ' + it.name);
     m.onclick = function () { removeFromTray(it); renderAll(); renderOutfit(); };
@@ -2016,9 +2019,10 @@ function renderDetect() {
     var kept = S.detectKeep[c.id];
     var cell = el('button', 'o-cell' + (kept ? '' : ' excluded')); cell.type = 'button';
     cell.setAttribute('aria-label', c.name + (kept ? ', kept' : ', removed'));
-    var box = el('div', 'box'); box.appendChild(img(CATALOG[c.key].img, c.name, c.key)); cell.appendChild(box);
+    var box = el('div', 'box'); box.appendChild(img(CATALOG[c.key].img, c.name, c.key));
+    box.appendChild(el('span', 'cap', catLabel(CATALOG[c.key].slot)));
+    cell.appendChild(box);
     var ck = el('span', 'keepCheck'); ck.appendChild(svgIcon(ICON_CHECK, 9)); cell.appendChild(ck);
-    cell.appendChild(el('div', null, c.name));
     cell.onclick = function () { S.detectKeep[c.id] = !S.detectKeep[c.id]; renderDetect(); };
     g.appendChild(cell);
   });
