@@ -132,8 +132,8 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:pointer;
 .section-divider { grid-column:1/-1; height:1px; background:var(--line); margin:5px 0 1px; }
 /* Mix & Match 進行中時，My Wardrobe 以外的分頁整個反灰、不能點，避免滑過去誤點把搭配列清掉（2026-12-09，Irene 反饋）；
    My Wardrobe 裡「帶人的整套穿搭」（使用者上傳照片存成一套）不是單一部位，一樣反灰、不能加進搭配列（2026-12-09，Irene 反饋） */
-.scroll-area.mix-lock .grid > [data-tab]:not([data-tab="My Wardrobe"]),
-.scroll-area.mix-lock .grid > [data-tab="My Wardrobe"].outfit-item { opacity:.4; pointer-events:none; }
+.scroll-area.mix-lock .grid > .outfit-item,
+.scroll-area.mix-lock .grid > .template { opacity:.4; pointer-events:none; }
 .tile { position:relative; aspect-ratio:70/86; border:1px solid var(--line); border-radius:8px; background:#fff; overflow:hidden;
   display:flex; align-items:center; justify-content:center; }
 .tile img { width:88%; height:88%; object-fit:contain; }
@@ -878,9 +878,11 @@ html.no-inset .status-bar{ display:flex; }
 .scroll-area.mix-lock .tile.sel{ border:.6px solid var(--ymk-stroke); }
 .scroll-area.mix-lock .tile.sel .badge-new{ display:none; }
 /* #5 不支援的整段不顯示，取代原本打灰 */
-.scroll-area.mix-lock .grid > [data-tab]:not([data-tab="My Wardrobe"]),
-.scroll-area.mix-lock .grid > [data-tab="My Wardrobe"].outfit-item{ display:none; }
-.mix-note{ grid-column:1/-1; padding:4px 2px 0; font-size:10px; line-height:1.4; color:var(--muted); }
+/* 混搭時只隱藏「整套穿搭」，不看分頁（2026-12-16 Sophie）——
+   原本是「非 My Wardrobe 的全部隱藏」，但其他分類之後也會有單品，
+   那時候就該能混搭。改成只看是不是整套，規則才不會過期。 */
+.scroll-area.mix-lock .grid > .outfit-item,
+.scroll-area.mix-lock .grid > .template{ display:none; }
 /* ── 2026-12-15 Sophie：三張 Figma 對稿 ── */
 /* A. My Wardrobe category chip → DS 320_tab_C_02（Figma 7189:154980 lv_filter）
       18 高、radius 20、pad 8/2/2/2、gap 4；未選無框，選中才上 1px 框 */
@@ -1038,6 +1040,11 @@ html.no-inset .status-bar{ display:flex; }
    原本 .tray-strip 被 align-items:center 垂直置中、又有 7px 上內距（留給溢出的 ✕），
    所以縮圖比粉色塊低 3.5pt；左邊又多吃了 tray 的 10 gap + 自己的 6 內距。 */
 .tray-strip{ align-self:flex-start; margin-top:3px; margin-left:-4px; padding:7px 7px 0 0; }
+/* 沒選東西時，strip 裡面是提示字而不是縮圖——上面那組偏移是為了縮圖和溢出的 ✕ 留的，
+   套在文字上會讓它貼齊上緣。Figma 的 bar_hint 在 72 的列裡上下各留 18，是置中的
+   （2026-12-16 Sophie）。 */
+.tray-strip.empty{ align-self:center; margin-top:0; padding:0; }
+.tray-strip.empty .tray-empty{ padding-left:0; }
 
 /* —— 2026-12-15 Sophie：Review photo 的縮圖底下不要留白 ——
    偵測出來的單品圖是 object-fit:contain，圖沒填滿 70x67 就會露出白底。
@@ -1069,6 +1076,10 @@ html.no-inset .status-bar{ display:flex; }
   color:var(--ymk-ink); text-align:left; }
 #outfitSheet .sheet-foot{ height:auto; padding:12px 15px 27px; justify-content:center; }
 #outfitSheet .sheet-foot .tryon{ width:140px; height:28px; margin:0 auto; }
+
+/* 混搭模式不適用的分頁：打灰且不可按（2026-12-16 Sophie）。
+   底色維持白、只降文字對比，和選中的粉底實心分頁不會混淆。 */
+.tabs .tab.off{ color:rgba(0,0,0,.25); background:transparent; pointer-events:none; }
 </style>
 </head>
 <body>
@@ -1466,11 +1477,14 @@ var ICON_PLUS = 'M12 5v14M5 12h14', ICON_X = 'M6 6l12 12M18 6L6 18', ICON_CHECK 
 function renderTabs() {
   var t = document.getElementById('tabs'); t.innerHTML = '';
   TABS.forEach(function (name) {
-    /* Mix & Match 只吃 My Wardrobe 的單品，其他分頁整段不顯示，不留一排灰的（2026-12-15 Sophie #5） */
-    if (S.mode === 'mix' && name !== 'My Wardrobe') return;
-    var b = el('button', 'tab' + (S.tab === name ? ' on' : ''), name);
+    /* Mix & Match 只吃 My Wardrobe 的單品。分頁列整排留著（2026-12-16 Sophie）——
+       上一版把其他分頁 return 掉，整排只剩一顆，看起來像壞掉。
+       改成打灰＋不可按：排版不跳，也看得出「現在只能混 My Wardrobe」。 */
+    var off = (S.mode === 'mix' && name !== 'My Wardrobe');
+    var b = el('button', 'tab' + (S.tab === name ? ' on' : '') + (off ? ' off' : ''), name);
     b.type = 'button'; b.setAttribute('role', 'tab');
-    b.onclick = function () { S.tab = name; renderTabs(); renderFilter(); scrollToSection(name); };
+    if (off) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+    else b.onclick = function () { S.tab = name; renderTabs(); renderFilter(); scrollToSection(name); };
     t.appendChild(b);
   });
 }
@@ -1518,6 +1532,22 @@ function tile(item, fromTab) {
 /* My Wardrobe 衣櫃內容滑到底直接接 HOT／New／Costume…等分頁，整段是同一條可捲動清單（不是切分頁再重灌），
    分頁列只是「現在捲到哪一段」的指示燈，跟真實產品一致（2026-12-09，依 Irene 提供的官方錄影調整） */
 var SECTION_BOUNDS = [];
+/* 一條分隔線後面如果整段都是 display:none，就把分隔線也收起來 */
+function hideEmptyDividers(g) {
+  var kids = [].slice.call(g.children);
+  kids.forEach(function (node, i) {
+    if (!node.classList || !node.classList.contains('section-divider')) return;
+    node.style.display = '';
+    var tabName = node.dataset.tab, any = false;
+    for (var j = i + 1; j < kids.length; j++) {
+      var k = kids[j];
+      if (k.dataset.tab !== tabName) break;
+      if (getComputedStyle(k).display !== 'none') { any = true; break; }
+    }
+    if (!any) node.style.display = 'none';
+  });
+}
+
 function renderGrid() {
   var g = document.getElementById('grid'); g.innerHTML = '';
   var hint = document.getElementById('emptyHint');
@@ -1540,7 +1570,6 @@ function renderGrid() {
 
   var shown = S.wardrobe.filter(function (it) { return S.filter === 'all' || filterGroup(it) === S.filter; });
   shown.forEach(function (it) { g.appendChild(tile(it, 'My Wardrobe')); });
-  if (S.mode === 'mix') g.appendChild(el('div', 'mix-note', 'Only separate pieces from My Wardrobe can be mixed and matched.'));
   hint.style.display = S.wardrobe.length ? 'none' : 'block';
 
   TABS.slice(1).forEach(function (tabName) {
@@ -1551,6 +1580,11 @@ function renderGrid() {
       g.appendChild(tile(ITEMS[id], tabName));
     });
   });
+
+  /* 混搭模式整套穿搭會被藏起來；一整段都藏光時，分隔線不能自己留著變孤兒
+     （2026-12-16 Sophie）。這裡不看分頁名稱，只看「這段後面還有沒有看得見的格子」——
+     以後其他分類加了單品，分隔線就會自己跟著回來，不用再改程式。 */
+  hideEmptyDividers(g);
 
   var area = document.getElementById('scroll-area');
   var ar = area.getBoundingClientRect();
@@ -1696,7 +1730,8 @@ function renderTray() {
   cnt.onclick = openOutfit;
   t.appendChild(cnt);
   var strip = el('div', 'tray-strip');
-  if (!ids.length) strip.appendChild(el('div', 'tray-empty', 'Pick items to build an outfit. Tops, shoes, bags and up to 3 accessories.'));
+  if (!ids.length) { strip.classList.add('empty');
+    strip.appendChild(el('div', 'tray-empty', 'Pick separate pieces to build an outfit. Tops, shoes, bags and up to 3 accessories.')); }
   ids.forEach(function (id) {
     var it = ITEMS[id];
     var c = el('div', 'slot-cell');
